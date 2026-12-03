@@ -1,4 +1,4 @@
-using Microsoft.Extensions.AI;
+﻿using Microsoft.Extensions.AI;
 using ModelContextProtocol.Authentication;
 using ModelContextProtocol.Protocol;
 using System.Diagnostics.CodeAnalysis;
@@ -74,9 +74,11 @@ public static partial class McpJsonUtilities
         options.TypeInfoResolverChain.Add(AIJsonUtilities.DefaultOptions.TypeInfoResolver!);
 
         // Add a converter for user-defined enums, if reflection is enabled by default.
+        // Integer values are rejected: the schema of an enum is a string enum, so a
+        // number, including one that names no member, is not a valid value.
         if (JsonSerializer.IsReflectionEnabledByDefault)
         {
-            options.Converters.Add(new JsonStringEnumConverter());
+            options.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
         }
 
         options.MakeReadOnly();

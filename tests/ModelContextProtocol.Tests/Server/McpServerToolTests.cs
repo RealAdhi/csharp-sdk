@@ -91,6 +91,43 @@ public partial class McpServerToolTests
         Assert.Equal("Hefei/3", (result.Content[0] as TextContentBlock)?.Text);
     }
 
+    [Theory]
+    [InlineData("1")]
+    [InlineData("42")]
+    [InlineData("-7")]
+    [InlineData("\"42\"")]
+    public async Task RejectsIntegerValuesForStringEnumArguments(string status)
+    {
+        Assert.SkipUnless(JsonSerializer.IsReflectionEnabledByDefault, "Unannotated enums are only converted when reflection is enabled.");
+        Mock<McpServer> mockServer = new();
+        McpServerTool tool = McpServerTool.Create((IssueStatus status) => $"{status} issues");
+
+        await Assert.ThrowsAnyAsync<Exception>(async () => await tool.InvokeAsync(
+            new RequestContext<CallToolRequestParams>(mockServer.Object, CreateTestJsonRpcRequest(), new()
+            {
+                Name = "",
+                Arguments = new Dictionary<string, JsonElement>
+                {
+                    ["status"] = JsonDocument.Parse(status).RootElement,
+                },
+            }),
+            TestContext.Current.CancellationToken));
+
+        var result = await tool.InvokeAsync(
+            new RequestContext<CallToolRequestParams>(mockServer.Object, CreateTestJsonRpcRequest(), new()
+            {
+                Name = "",
+                Arguments = new Dictionary<string, JsonElement>
+                {
+                    ["status"] = JsonDocument.Parse("\"Closed\"").RootElement,
+                },
+            }),
+            TestContext.Current.CancellationToken);
+        Assert.Equal("Closed issues", (result.Content[0] as TextContentBlock)?.Text);
+    }
+
+    public enum IssueStatus { Open, Closed }
+
     public sealed class WeatherRequest
     {
         public WeatherLocation? Location { get; set; }

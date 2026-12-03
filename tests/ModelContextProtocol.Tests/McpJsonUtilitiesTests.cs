@@ -109,6 +109,21 @@ public static class McpJsonUtilitiesTests
     }
 
     [Fact]
+    public static void DefaultOptions_RejectsIntegerValuesForUnannotatedEnums()
+    {
+        Assert.SkipUnless(JsonSerializer.IsReflectionEnabledByDefault, "Unannotated enums are only converted when reflection is enabled.");
+        var options = McpJsonUtilities.DefaultOptions;
+
+        Assert.Equal(EnumWithoutAnnotation.B, JsonSerializer.Deserialize<EnumWithoutAnnotation>("\"B\"", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation>("2", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation>("42", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation>("-7", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation>("\"42\"", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation?>("42", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<EnumWithoutAnnotation[]>("[\"A\", 42]", options));
+    }
+
+    [Fact]
     public static void DefaultOptions_CanSerializeIEnumerableOfContentBlock()
     {
         var options = McpJsonUtilities.DefaultOptions;
